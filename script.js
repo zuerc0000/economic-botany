@@ -15,7 +15,7 @@ function popup(el) {
   document.addEventListener('keydown', esc);
   document.body.appendChild(m);
 }
-document.querySelectorAll('article.card, figure').forEach(c => c.onclick = () => popup(c));
+document.querySelectorAll('figure').forEach(c => c.onclick = () => popup(c));
 
 // Background art, falling leaves and leaf cursor
 (function () {
@@ -76,3 +76,33 @@ top_.id = 'top'; top_.textContent = '\u2191'; top_.setAttribute('aria-label', 'B
 top_.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 document.body.appendChild(top_);
 window.addEventListener('scroll', () => top_.style.display = scrollY > 300 ? 'block' : 'none');
+
+// Flip cards: name + picture in front, details behind
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `
+    article.card,article.card:hover{background:none;border:0;box-shadow:none;padding:0;transform:none;perspective:1000px}
+    .inner{display:grid;height:100%;transform-style:preserve-3d;transition:transform .7s}
+    article.flipped .inner{transform:rotateY(180deg)}
+    .face{grid-area:1/1;background:var(--card);border:1px solid var(--ink);padding:20px;box-shadow:6px 6px 0 #2e2a2222;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow-wrap:anywhere}
+    .front{text-align:center}
+    .back{transform:rotateY(180deg)}
+    .hint{display:block;margin-top:8px;color:var(--clay);font-size:.8rem}`;
+  document.head.appendChild(css);
+
+  document.querySelectorAll('article.card').forEach(card => {
+    const inner = document.createElement('div'), front = document.createElement('div'), back = document.createElement('div');
+    inner.className = 'inner'; front.className = 'face front'; back.className = 'face back';
+    const photo = card.querySelector('.photo'), name = card.querySelector('h3');
+    if (photo) front.appendChild(photo);
+    if (name) { front.appendChild(name); back.appendChild(name.cloneNode(true)); }
+    while (card.firstChild) back.appendChild(card.firstChild);
+    front.insertAdjacentHTML('beforeend', '<span class="hint">Click to flip &#8635;</span>');
+    inner.append(front, back);
+    card.appendChild(inner);
+    card.tabIndex = 0;
+    const flip = () => card.classList.toggle('flipped');
+    card.addEventListener('click', flip);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  });
+})();
